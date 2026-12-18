@@ -9,9 +9,7 @@ export SDKROOT := /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 endif
 endif
 
-BIN_PATH := $(shell swift build -c release --show-bin-path 2>/dev/null)
-
-.PHONY: build release bundle run open clean
+.PHONY: build release bundle run open install clean
 
 ## Development build
 build:
@@ -19,7 +17,7 @@ build:
 
 ## Release build
 release:
-	$(MAKE) clean && $(MAKE) bundle && swift build -c release
+	$(MAKE) clean && $(MAKE) bundle
 
 ## Build .app bundle (release)
 bundle:
@@ -32,6 +30,13 @@ run: bundle
 ## Open an existing bundle (no rebuild)
 open:
 	open $(APP_BUNDLE)
+
+## Build release bundle and replace the copy in /Applications
+install: bundle
+	-osascript -e 'tell application "$(APP_NAME)" to quit' 2>/dev/null; sleep 1
+	rm -rf /Applications/$(APP_BUNDLE)
+	mv $(APP_BUNDLE) /Applications/$(APP_BUNDLE)
+	open /Applications/$(APP_BUNDLE)
 
 ## Remove build artifacts and app bundle
 clean:

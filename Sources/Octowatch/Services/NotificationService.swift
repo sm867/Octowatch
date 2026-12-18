@@ -8,7 +8,10 @@ enum NotificationService {
 
     static func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
-            _, _ in
+            _, error in
+            if let error {
+                Log.error("notification permission request failed: \(error)", "notify")
+            }
         }
     }
 
@@ -17,8 +20,14 @@ enum NotificationService {
         content.title = passed ? "Checks Passed" : "Checks Failed"
         content.body = repo.fullName
         if playSound {
-            currentSound = NSSound(named: passed ? "Glass" : "Basso")
-            currentSound?.play()
+            if let sound = NSSound(named: passed ? "Glass" : "Basso") {
+                currentSound = sound
+                if !sound.play() {
+                    Log.warn("notification sound could not be played", "notify")
+                }
+            } else {
+                Log.warn("notification sound unavailable", "notify")
+            }
         }
         content.sound = nil
 
@@ -27,6 +36,11 @@ enum NotificationService {
             content: content,
             trigger: nil
         )
-        UNUserNotificationCenter.current().add(request)
+        let requestID = request.identifier
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                Log.error("notification delivery failed id=\(requestID): \(error)", "notify")
+            }
+        }
     }
 }

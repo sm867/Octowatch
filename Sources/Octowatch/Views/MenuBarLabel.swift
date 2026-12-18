@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MenuBarLabel: View {
     let status: AggregateStatus
-    let pulsePhase: Bool
+    @MainActor private static var icons: [AggregateStatus: NSImage] = [:]
 
     var body: some View {
         Image(nsImage: renderIcon())
@@ -10,6 +10,7 @@ struct MenuBarLabel: View {
 
     @MainActor
     private func renderIcon() -> NSImage {
+        if let icon = Self.icons[status] { return icon }
         let content = Image(systemName: status.iconName)
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(status.bubbleColor)
@@ -30,6 +31,7 @@ struct MenuBarLabel: View {
             )
         )
         nsImage.isTemplate = false
+        Self.icons[status] = nsImage
         return nsImage
     }
 }
@@ -41,7 +43,7 @@ extension AggregateStatus {
         case .allGreen: return .green
         case .inProgress: return .orange
         case .failed: return .red
-        case .mixed: return .red
+        case .unavailable: return .secondary
         }
     }
 }

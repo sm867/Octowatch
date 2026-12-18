@@ -16,6 +16,7 @@ make release  # Release build
 make bundle   # Build .app bundle (release)
 make run      # Build bundle and launch the app
 make open     # Launch existing bundle (no rebuild)
+make install  # Build release, replace /Applications/Octowatch.app, launch
 make clean    # Remove build artifacts and .app bundle
 ```
 

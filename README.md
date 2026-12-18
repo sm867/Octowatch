@@ -42,9 +42,10 @@ make run
 
 This builds a release `.app` bundle and launches it. The app lives in your menu bar — there is no Dock icon.
 
-### Download a release
+### Local releases
 
-Pushing a tag like `v1.0.0` triggers a GitHub Actions workflow that builds the app and attaches `Octowatch-<tag>.zip` (with a SHA-256 checksum) to a GitHub release. See [unsigned builds](#note-on-unsigned-builds) if macOS blocks it.
+Run `make release` to create a clean, ad-hoc signed `Octowatch.app` in the project directory.
+To set the bundle version, use `VERSION=1.2.3 BUILD_NUMBER=42 make release`.
 
 ### Other make targets
 
@@ -53,6 +54,7 @@ make build    # Debug build
 make release  # Release build
 make bundle   # Build .app bundle (release) without launching
 make open     # Launch an existing bundle (no rebuild)
+make install  # Build release bundle, replace /Applications/Octowatch.app and launch it
 make clean    # Remove build artifacts and .app bundle
 ```
 

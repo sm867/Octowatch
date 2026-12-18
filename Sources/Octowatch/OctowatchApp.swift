@@ -9,7 +9,7 @@ struct OctowatchApp: App {
             MainPopoverView(viewModel: viewModel)
                 .frame(width: 400, height: 500)
         } label: {
-            MenuBarLabel(status: viewModel.aggregateStatus, pulsePhase: viewModel.pulsePhase)
+            MenuBarLabel(status: viewModel.aggregateStatus)
         }
         .menuBarExtraStyle(.window)
     }

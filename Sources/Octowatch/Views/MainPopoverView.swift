@@ -23,7 +23,9 @@ struct MainPopoverView: View {
         VStack(spacing: 0) {
             HeaderView(
                 onRefresh: { viewModel.refresh() },
-                onSettings: { viewModel.showSettings = true },
+                onSettings: {
+                    viewModel.showSettings = true
+                },
                 isLoading: viewModel.isLoading
             )
 
@@ -38,7 +40,6 @@ struct MainPopoverView: View {
             } else {
                 RepoListView(
                     repos: viewModel.repoSummaries,
-                    pulsePhase: viewModel.pulsePhase,
                     isLoading: viewModel.isLoading
                 )
             }

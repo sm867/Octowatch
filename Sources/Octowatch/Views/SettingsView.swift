@@ -46,8 +46,8 @@ struct SettingsView: View {
                             .font(.callout.bold())
 
                         Picker("", selection: Binding(
-                            get: { viewModel.pollingInterval },
-                            set: { viewModel.pollingInterval = $0 }
+                            get: { viewModel.settings.pollingInterval },
+                            set: { viewModel.settings.pollingInterval = $0 }
                         )) {
                             ForEach(intervals, id: \.value) { interval in
                                 Text(interval.label).tag(interval.value)
@@ -71,14 +71,15 @@ struct SettingsView: View {
                                     try SMAppService.mainApp.unregister()
                                 }
                             } catch {
+                                Log.error("launch at login change failed: \(error)", "ui")
                                 launchAtLogin = SMAppService.mainApp.status == .enabled
                             }
                         }
 
                     // Notification sounds
                     Toggle("Notification Sounds", isOn: Binding(
-                        get: { viewModel.notificationSoundEnabled },
-                        set: { viewModel.notificationSoundEnabled = $0 }
+                        get: { viewModel.settings.notificationSoundEnabled },
+                        set: { viewModel.settings.notificationSoundEnabled = $0 }
                     ))
                     .toggleStyle(.switch)
                     .controlSize(.small)
@@ -112,7 +113,7 @@ struct SettingsView: View {
 
                             Spacer()
 
-                            Text("\(viewModel.selectedRepoFullNames.count) selected")
+                            Text("\(viewModel.settings.selectedRepoFullNames.count) selected")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -125,20 +126,22 @@ struct SettingsView: View {
                             ForEach(viewModel.repos) { repo in
                                 Toggle(isOn: Binding(
                                     get: {
-                                        viewModel.selectedRepoFullNames.contains(repo.fullName)
+                                        viewModel.settings.selectedRepoFullNames.contains(repo.fullName)
                                     },
                                     set: { enabled in
                                         if enabled {
-                                            viewModel.selectedRepoFullNames.insert(repo.fullName)
+                                            viewModel.settings.selectedRepoFullNames.insert(repo.fullName)
                                         } else {
-                                            viewModel.selectedRepoFullNames.remove(repo.fullName)
+                                            viewModel.settings.selectedRepoFullNames.remove(repo.fullName)
                                         }
                                     }
                                 )) {
                                     VStack(alignment: .leading) {
                                         Text(repo.fullName)
                                             .font(.callout)
-                                        if repo.isPrivate {
+                                        if repo.isPrivate == nil {
+                                            Text("Unavailable").font(.caption2).foregroundStyle(.secondary)
+                                        } else if repo.isPrivate == true {
                                             Text("Private")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)

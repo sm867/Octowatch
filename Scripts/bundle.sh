@@ -21,6 +21,14 @@ cp "$BINARY" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 cp "$PROJECT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/"
 cp "$PROJECT_DIR/Resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/"
 
+plist="$APP_BUNDLE/Contents/Info.plist"
+if [[ -n "${VERSION:-}" ]]; then
+    plutil -replace CFBundleShortVersionString -string "$VERSION" "$plist"
+fi
+if [[ -n "${BUILD_NUMBER:-}" ]]; then
+    plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$plist"
+fi
+
 echo "Signing $APP_BUNDLE..."
 codesign --force --sign - "$APP_BUNDLE"
 

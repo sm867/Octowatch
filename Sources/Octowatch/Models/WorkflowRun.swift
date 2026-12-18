@@ -11,11 +11,11 @@ struct GitHubUser: Codable, Sendable {
 // MARK: - Repository
 
 struct Repository: Sendable, Identifiable {
-    let id: Int
+    var id: String { fullName.lowercased() }
     let name: String
     let fullName: String
     let owner: RepositoryOwner
-    let isPrivate: Bool
+    var isPrivate: Bool?
     let htmlUrl: String
     let defaultBranch: String?
 
@@ -32,7 +32,7 @@ enum AggregateStatus: Sendable {
     case allGreen
     case inProgress
     case failed
-    case mixed
+    case unavailable
 
     var iconName: String {
         switch self {
@@ -40,7 +40,7 @@ enum AggregateStatus: Sendable {
         case .allGreen: return "checkmark.circle.fill"
         case .inProgress: return "clock.arrow.circlepath"
         case .failed: return "xmark.circle.fill"
-        case .mixed: return "exclamationmark.circle.fill"
+        case .unavailable: return "questionmark.circle.fill"
         }
     }
 }

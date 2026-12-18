@@ -28,22 +28,39 @@ enum LocalRepoScanner {
             return
         }
 
-        guard depth < maxDepth,
-            let children = try? fm.contentsOfDirectory(
+        guard depth < maxDepth else { return }
+        let children: [URL]
+        do {
+            children = try fm.contentsOfDirectory(
                 at: dir, includingPropertiesForKeys: [.isDirectoryKey],
                 options: [.skipsHiddenFiles])
-        else { return }
-
-        for child in children where !skipped.contains(child.lastPathComponent) {
-            let values = try? child.resourceValues(forKeys: [.isDirectoryKey])
-            if values?.isDirectory == true {
-                walk(child, depth: depth + 1, into: &found)
+        } catch {
+            Log.error("cannot list \(dir.path): \(error)", "scan")
+            return
+        }
+        for child in children {
+            if skipped.contains(child.lastPathComponent) {
+                continue
+            }
+            do {
+                let values = try child.resourceValues(forKeys: [.isDirectoryKey])
+                if values.isDirectory == true {
+                    walk(child, depth: depth + 1, into: &found)
+                }
+            } catch {
+                Log.warn("cannot inspect \(child.path): \(error)", "scan")
             }
         }
     }
 
     private static func originRepo(configURL: URL) -> LocalRepo? {
-        guard let text = try? String(contentsOf: configURL, encoding: .utf8) else { return nil }
+        let text: String
+        do {
+            text = try String(contentsOf: configURL, encoding: .utf8)
+        } catch {
+            Log.warn("cannot read git config \(configURL.path): \(error)", "scan")
+            return nil
+        }
 
         var inOrigin = false
         for rawLine in text.split(whereSeparator: \.isNewline) {
@@ -61,16 +78,25 @@ enum LocalRepoScanner {
 
     // Handles git@github.com:o/r(.git), ssh://git@github.com/o/r and https://github.com/o/r(.git)
     static func parse(remoteURL: String) -> LocalRepo? {
-        guard let hostRange = remoteURL.range(of: "github.com") else { return nil }
-        var rest = remoteURL[hostRange.upperBound...]
-        guard let first = rest.first, first == ":" || first == "/" else { return nil }
-        rest = rest.dropFirst()
-
-        var parts = rest.split(separator: "/").map(String.init)
-        guard parts.count >= 2 else { return nil }
-        parts = Array(parts.prefix(2))
+        let path: String
+        let prefix = "git@github.com:"
+        if remoteURL.lowercased().hasPrefix(prefix) {
+            path = String(remoteURL.dropFirst(prefix.count))
+        } else {
+            guard let url = URLComponents(string: remoteURL),
+                let scheme = url.scheme?.lowercased(), ["https", "http", "ssh", "git"].contains(scheme),
+                url.host?.lowercased() == "github.com", url.path.hasPrefix("/")
+            else { return nil }
+            path = String(url.path.dropFirst())
+        }
+        var parts = path.split(separator: "/").map(String.init)
+        guard parts.count == 2 else { return nil }
         if parts[1].hasSuffix(".git") { parts[1].removeLast(4) }
-        guard !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        guard parts.allSatisfy({ part in
+            !part.isEmpty && part != "." && part != ".." && part.allSatisfy {
+                $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0))
+            }
+        }) else { return nil }
         return LocalRepo(owner: parts[0], name: parts[1])
     }
 }

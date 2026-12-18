@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RepoListView: View {
     let repos: [RepoSummary]
-    let pulsePhase: Bool
     let isLoading: Bool
 
     var body: some View {
@@ -21,7 +20,7 @@ struct RepoListView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(repos) { repo in
-                        RepoRow(repo: repo, pulsePhase: pulsePhase)
+                        RepoRow(repo: repo)
                         if repo.id != repos.last?.id {
                             Divider()
                                 .padding(.horizontal, 16)
@@ -35,15 +34,20 @@ struct RepoListView: View {
 
 private struct RepoRow: View {
     let repo: RepoSummary
-    let pulsePhase: Bool
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                Circle()
-                    .fill(repo.status.bubbleColor)
+                if repo.status == .inProgress {
+                    PhaseAnimator([false, true]) { bright in
+                        Circle().fill(repo.status.bubbleColor).opacity(bright ? 1 : 0.4)
+                    } animation: { _ in .easeInOut(duration: 0.8) }
                     .frame(width: 10, height: 10)
-                    .opacity(repo.status == .inProgress ? (pulsePhase ? 1.0 : 0.4) : 1.0)
+                } else {
+                    Image(systemName: repo.status == .unavailable ? repo.status.iconName : "circle.fill")
+                        .foregroundStyle(repo.status.bubbleColor)
+                        .frame(width: 10, height: 10)
+                }
 
                 Text(repo.name)
                     .font(.callout.weight(.medium))
@@ -66,7 +70,11 @@ private struct RepoRow: View {
 
     private func open() {
         if let url = repo.url {
-            NSWorkspace.shared.open(url)
+            if !NSWorkspace.shared.open(url) {
+                Log.warn("repository link could not be opened: \(repo.fullName)", "ui")
+            }
+        } else {
+            Log.warn("repository link unavailable repo=\(repo.fullName)", "ui")
         }
     }
 }
